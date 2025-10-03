@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>DOPE Personality Quiz — Playful Single‑File Game</title>
+<style>
+  :root{
+    --bg1:#0f172a;        /* slate-900 */
+    --bg2:#111827;        /* gray-900 */
+    --glass: rgba(255,255,255,0.12);
+    --glass-strong: rgba(255,255,255,0.18);
+    --txt:#f8fafc;        /* slate-50 */
+    --muted:#cbd5e1;      /* slate-300 */
+
+    --dove:#2dd4bf;       /* teal */
+    --owl:#8b5cf6;        /* violet */
+    --peacock:#06b6d4;    /* cyan */
+    --eagle:#f59e0b;      /* amber */
+
+    --agree-5:#22c55e;
+    --agree-4:#10b981;
+    --agree-3:#94a3b8;
+    --agree-2:#f59e0b;
+    --agree-1:#ef4444;
+  }
+
+  *{ box-sizing: border-box }
+  html,body{ height:100% }
+  body{
+    margin:0;
+    color:var(--txt);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Apple Color Emoji","Segoe UI Emoji";
+    background: linear-gradient(-45deg, #0f172a, #0b1021, #111827, #0a1223);
+    background-size: 400% 400%;
+    animation: bgshift 18s ease infinite;
+    overflow-x: hidden;
+  }
+  @keyframes bgshift{
+    0%{ background-position: 0% 50% }
+    50%{ background-position: 100% 50% }
+    100%{ background-position: 0% 50% }
+  }
+
+  /* Floating feathers */
+  .feather-field{
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+    opacity: .25;
+    filter: blur(.2px);
+  }
+  .feather{
+    position: absolute;
+    font-size: clamp(16px, 2.5vw, 28px);
+    animation: floatDown linear infinite;
+    will-change: transform, opacity;
+  }
+  @keyframes floatDown{
+    0%{ transform: translateY(-10vh) rotate(0deg) translateX(0); opacity: 0 }
+    10%{ opacity: .7 }
+    50%{ transform: translateY(50vh) rotate(180deg) translateX(10px) }
+    100%{ transform: translateY(110vh) rotate(360deg) translateX(-10px); opacity: 0 }
+  }
+
+  /* Layout */
+  .wrap{
+    position: relative;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px;
+    z-index: 1;
+  }
+
+  header{
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 16px 0 24px;
+  }
+  .logo{
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+    border: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(4px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  .logo .title{
+    font-weight: 800;
+    letter-spacing: .5px;
+    font-size: clamp(18px, 2.2vw, 24px);
+    background: linear-gradient(90deg,var(--owl),var(--peacock),var(--dove),var(--eagle));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .perch{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+    opacity: .95;
+  }
+  .pill{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.06);
+    font-size: 14px;
+  }
+  .emoji{ filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); font-size: 18px }
+
+  .card{
+    background: linear-gradient(180deg, var(--glass), rgba(255,255,255,0.07));
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 18px;
+    padding: clamp(16px,2.8vw,28px);
+    box-shadow: 0 20px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+
+  .screen{ display: none; }
+  .screen.active{ display: block; }
+
+  /* Start screen */
+  .hero{
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    text-align: center;
+  }
+  .hero h1{
+    margin: 8px 0 0;
+    font-size: clamp(24px,4.2vw,40px);
+    letter-spacing: .2px;
+  }
+  .sub{
+    color: var(--muted);
+    font-size: clamp(14px,1.9vw,18px);
+  }
+  .cta{
+    margin-top: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    border: none;
+    border-radius: 14px;
+    padding: 14px 18px;
+    font-weight: 700;
+    color: #0b1221;
+    background: linear-gradient(135deg, #a5b4fc, #5eead4);
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease;
+    box-shadow: 0 12px 30px rgba(99,102,241,.35), inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .cta:hover{ transform: translateY(-2px) }
+  .cta:active{ transform: translateY(0) scale(.99) }
+  .tiny{
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 12px;
+  }
+
+  /* Quiz */
+  .progress{
+    position: relative;
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .progress .bar{
+    position: absolute;
+    inset: 0;
+    width: 0%;
+    background: linear-gradient(90deg, var(--owl), var(--peacock), var(--dove), var(--eagle));
+    background-size: 200% 100%;
+    animation: barShift 10s linear infinite;
+    border-radius: 999px;
+    transition: width .35s ease;
+  }
+  @keyframes barShift{
+    0%{ background-position: 0% 50% }
+    100%{ background-position: 200% 50% }
+  }
+  .q-head{
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 6px 0 12px;
+  }
+  .q-title{
+    font-size: clamp(16px,2.4vw,22px);
+    line-height: 1.35;
+  }
+  .q-count{
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .scale{
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .opt{
+    position: relative;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.05);
+    padding: 14px 10px;
+    border-radius: 12px;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    transition: transform .08s ease, background .15s ease, border-color .15s ease;
+  }
+  .opt strong{ display: block; font-size: 14px }
+  .opt span{ display: block; font-size: 12px; color: var(--muted) }
+  .opt:hover{ transform: translateY(-2px) }
+  .opt.selected{
+    border-color: rgba(255,255,255,0.45);
+    background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.08));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 6px 20px rgba(0,0,0,.25);
+  }
+  .row{
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    justify-content: space-between;
+  }
+  .ghost, .next{
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.06);
+    color: var(--txt);
+    transition: transform .08s ease, background .12s ease;
+  }
+  .next{
+    background: linear-gradient(135deg, #a78bfa, #60a5fa);
+    color: #0b1221;
+    border: none;
+    box-shadow: 0 8px 22px rgba(59,130,246,.35), inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .ghost:hover, .next:hover{ transform: translateY(-1px) }
+  .ghost:disabled, .next:disabled{ opacity: .5; cursor: not-allowed }
+  .hint{ color: var(--muted); font-size: 12px; margin-top: 8px }
+
+  /* Results */
+  .results-head{
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+  .badge{
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    font-weight: 800;
+    letter-spacing: .3px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.15);
+  }
+  .winner{
+    font-size: clamp(18px,2.5vw,22px);
+    line-height: 1.2;
+  }
+  .grid{
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-top: 12px;
+  }
+  @media (min-width: 760px){
+    .grid{ grid-template-columns: 1.2fr 1fr }
+  }
+  .bar{
+    display: grid;
+    grid-template-columns: 120px 1fr 64px;
+    gap: 10px;
+    align-items: center;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+  }
+  .bar .label{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+  }
+  .bar .track{
+    position: relative;
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.1);
+    overflow: hidden;
+  }
+  .bar .fill{
+    position: absolute;
+    inset: 0;
+    width: 0%;
+    border-radius: 999px;
+    transition: width .9s cubic-bezier(.2,.9,.2,1.1);
+    background: linear-gradient(90deg, rgba(255,255,255,.25), rgba(255,255,255,.0));
+  }
+  .bar .pct{
+    text-align: right;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .facts{
+    margin-top: 10px;
+    display: grid;
+    gap: 8px;
+  }
+  .chip{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.14);
+    font-size: 14px;
+  }
+  .actions{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .btn{
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.06);
+    color: var(--txt);
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .btn:hover{ transform: translateY(-1px) }
+  .btn.primary{
+    background: linear-gradient(135deg, #5eead4, #a5b4fc);
+    color: #0b1221;
+    border: none;
+    box-shadow: 0 8px 22px rgba(99,102,241,.35), inset 0 1px 0 rgba(255,255,255,.9);
+  }
+
+  footer{
+    margin: 18px 0 30px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  /* Color helpers per bird */
+  .dove{ color: var(--dove) }
+  .owl{ color: var(--owl) }
+  .peacock{ color: var(--peacock) }
+  .eagle{ color: var(--eagle) }
+
+  .bg-dove{ background: linear-gradient(90deg, var(--dove), rgba(255,255,255,0.1)) }
+  .bg-owl{ background: linear-gradient(90deg, var(--owl), rgba(255,255,255,0.1)) }
+  .bg-peacock{ background: linear-gradient(90deg, var(--peacock), rgba(255,255,255,0.1)) }
+  .bg-eagle{ background: linear-gradient(90deg, var(--eagle), rgba(255,255,255,0.1)) }
+
+  /* Confetti canvas */
+  #confetti{
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* Toast */
+  .toast{
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(20,25,44,.88);
+    color: var(--txt);
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,.18);
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    opacity: 0;
+    transition: opacity .25s ease, transform .25s ease;
+    z-index: 4;
+    font-size: 14px;
+  }
+  .toast.show{
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .kbd{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    background: rgba(255,255,255,.08);
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,.18);
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+  <!-- Background feather emojis for playful ambiance -->
+  <div class="feather-field" aria-hidden="true" id="featherField"></div>
+
+  <!-- Confetti canvas -->
+  <canvas id="confetti"></canvas>
+
+  <div class="wrap">
+    <header>
+      <div class="logo">
+        <span class="emoji" aria-hidden="true">🪶</span>
+        <span class="title">DOPE Personality Quiz</span>
+      </div>
+      <div class="perch">
+        <span class="pill"><span class="emoji">🕊️</span>Dove</span>
+        <span class="pill"><span class="emoji">🦉</span>Owl</span>
+        <span class="pill"><span class="emoji">🦚</span>Peacock</span>
+        <span class="pill"><span class="emoji">🦅</span>Eagle</span>
+      </div>
+    </header>
+
+    <!-- Start Screen -->
+    <section id="start" class="screen active">
+      <div class="card hero">
+        <h1>Discover your bird style! <span class="emoji" aria-hidden="true">✨</span></h1>
+        <p class="sub">The playful DOPE framework maps your vibe to four birds: Dove, Owl, Peacock, and Eagle. Answer 20 quick prompts and see your blend.</p>
+        <div>
+          <button id="startBtn" class="cta">
+            <span class="emoji" aria-hidden="true">🎮</span>
+            Start the game
+          </button>
+        </div>
+        <p class="tiny">
+          Tip: Answer how you typically are, not how you wish to be.
+          Use keys <span class="kbd">1</span>..<span class="kbd">5</span> to choose, <span class="kbd">←</span>/<span class="kbd">→</span> to navigate.
+        </p>
+      </div>
+    </section>
+
+    <!-- Quiz Screen -->
+    <section id="quiz" class="screen">
+      <div class="card">
+        <div class="progress" aria-hidden="true"><div id="bar" class="bar"></div></div>
+        <div class="q-head">
+          <div id="qTitle" class="q-title" aria-live="polite"></div>
+          <div id="qCount" class="q-count"></div>
+        </div>
+        <div class="scale" id="scale">
+          <!-- Options render here -->
+        </div>
+        <div class="row">
+          <button id="prevBtn" class="ghost" aria-label="Previous question"><span class="emoji" aria-hidden="true">⬅️</span> Back</button>
+          <div style="flex:1"></div>
+          <button id="nextBtn" class="next" aria-label="Next question">Next <span class="emoji" aria-hidden="true">➡️</span></button>
+        </div>
+        <div class="hint" id="hint"></div>
+      </div>
+    </section>
+
+    <!-- Results Screen -->
+    <section id="result" class="screen">
+      <div class="card">
+        <div class="results-head">
+          <div class="badge">
+            <span class="emoji" id="winnerEmoji" style="font-size:22px">🏆</span>
+            <span id="winnerTitle">Your bird style</span>
+          </div>
+        </div>
+        <div class="winner" id="winnerText">Calculating your style...</div>
+
+        <div class="grid">
+          <div>
+            <div id="bars"></div>
+          </div>
+          <div>
+            <div id="details" class="facts"></div>
+            <div class="actions">
+              <button id="shareBtn" class="btn primary"><span class="emoji">📣</span> Share</button>
+              <button id="retryBtn" class="btn"><span class="emoji">🔁</span> Retake</button>
+              <button id="reviewBtn" class="btn"><span class="emoji">🔎</span> Review answers</button>
+              <button id="homeBtn" class="btn"><span class="emoji">🏠</span> Back to home</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      For personal insight and fun only. This playful DOPE quiz is not a clinical assessment.
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===========================
+   DOPE Quiz — Single-file JS
+   =========================== */
+
+const BIRDS = {
+  dove: {
+    key: "dove",
+    label: "Dove",
+    emoji: "🕊️",
+    color: getComputedStyle(document.documentElement).getPropertyValue('--dove').trim(),
+    desc: "Supportive, patient, and harmony-seeking. Doves value relationships, empathy, and calm cooperation.",
+    strengths: ["Loyal teammate", "Thoughtful listener", "Stabilizing presence"],
+    growth: ["Speak up for your needs", "Make timely decisions", "Embrace healthy conflict"]
+  },
+  owl: {
+    key: "owl",
+    label: "Owl",
+    emoji: "🦉",
+    color: getComputedStyle(document.documentElement).getPropertyValue('--owl').trim(),
+    desc: "Analytical, curious, and methodical. Owls value accuracy, clarity, and well-reasoned plans.",
+    strengths: ["Detail oriented", "Objective thinker", "Reliable planner"],
+    growth: ["Decide with 'enough' data", "Share drafts early", "Balance analysis with action"]
+  },
+  peacock: {
+    key: "peacock",
+    label: "Peacock",
+    emoji: "🦚",
+    color: getComputedStyle(document.documentElement).getPropertyValue('--peacock').trim(),
+    desc: "Expressive, enthusiastic, and social. Peacocks energize groups with creativity and storytelling.",
+    strengths: ["Inspires others", "Great storyteller", "Rapid ideation"],
+    growth: ["Follow through consistently", "Listen as much as you share", "Organize ideas into actions"]
+  },
+  eagle: {
+    key: "eagle",
+    label: "Eagle",
+    emoji: "🦅",
+    color: getComputedStyle(document.documentElement).getPropertyValue('--eagle').trim(),
+    desc: "Decisive, driven, and goal-focused. Eagles move fast, take charge, and push for results.",
+    strengths: ["Bold leadership", "Decisive action", "High standards"],
+    growth: ["Slow down to listen", "Invite collaboration", "Celebrate others' efforts"]
+  }
+};
+
+// 20 original prompts (5 per bird)
+const QUESTIONS = [
+  { t:"I naturally step in to lead and make quick decisions.", b:"eagle" },
+  { t:"I love meeting new people and energize groups.", b:"peacock" },
+  { t:"I prefer careful planning and double-checking details.", b:"owl" },
+  { t:"I go out of my way to keep the peace and support others.", b:"dove" },
+  { t:"I enjoy taking bold risks to reach a goal.", b:"eagle" },
+  { t:"I get excited sharing ideas and stories with expressive flair.", b:"peacock" },
+  { t:"I create lists or spreadsheets to understand things.", b:"owl" },
+  { t:"People tell me I’m a calm, patient listener.", b:"dove" },
+  { t:"I focus on results and measure success by outcomes.", b:"eagle" },
+  { t:"I thrive in lively, fast-moving environments.", b:"peacock" },
+  { t:"I like rules, structures, and proven processes.", b:"owl" },
+  { t:"I value harmony and avoid unnecessary conflict.", b:"dove" },
+  { t:"I can be direct, even blunt, when needed.", b:"eagle" },
+  { t:"I’m comfortable being the center of attention.", b:"peacock" },
+  { t:"I research thoroughly before making a decision.", b:"owl" },
+  { t:"I prioritize relationships and loyalty in teams.", b:"dove" },
+  { t:"I push for decisions when a meeting drags on.", b:"eagle" },
+  { t:"I often brainstorm creative possibilities.", b:"peacock" },
+  { t:"I notice inconsistencies and ask precise questions.", b:"owl" },
+  { t:"I check in on others’ feelings and morale.", b:"dove" }
+];
+
+const SCALE = [
+  { label:"Strongly Disagree", short:"SD", val:0,  hue:"var(--agree-1)" },
+  { label:"Disagree",         short:"D",  val:1,  hue:"var(--agree-2)" },
+  { label:"Neutral",          short:"N",  val:2,  hue:"var(--agree-3)" },
+  { label:"Agree",            short:"A",  val:3,  hue:"var(--agree-4)" },
+  { label:"Strongly Agree",   short:"SA", val:4,  hue:"var(--agree-5)" }
+];
+
+// State
+let idx = 0; // current question index
+const answers = new Array(QUESTIONS.length).fill(null);
+
+// DOM
+const screens = {
+  start: document.getElementById('start'),
+  quiz: document.getElementById('quiz'),
+  result: document.getElementById('result')
+};
+const startBtn = document.getElementById('startBtn');
+
+const qTitle = document.getElementById('qTitle');
+const qCount = document.getElementById('qCount');
+const bar = document.getElementById('bar');
+const scaleEl = document.getElementById('scale');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const hint = document.getElementById('hint');
+
+const winnerEmoji = document.getElementById('winnerEmoji');
+const winnerTitle = document.getElementById('winnerTitle');
+const winnerText = document.getElementById('winnerText');
+const bars = document.getElementById('bars');
+const details = document.getElementById('details');
+const shareBtn = document.getElementById('shareBtn');
+const retryBtn = document.getElementById('retryBtn');
+const reviewBtn = document.getElementById('reviewBtn');
+const toast = document.getElementById('toast');
+const homeBtn = document.getElementById('homeBtn');
+
+startBtn.addEventListener('click', () => {
+  swap('start','quiz');
+  renderQuestion();
+  renderScale();
+  dropFeathers(18);
+  setTimeout(() => dropFeathers(8), 800);
+});
+
+prevBtn.addEventListener('click', () => {
+  if(idx > 0){
+    idx--;
+    renderQuestion();
+    selectOption(answers[idx], false);
+  }
+});
+
+nextBtn.addEventListener('click', () => {
+  if(answers[idx] == null){
+    flashHint("Choose an option to continue.");
+    return;
+  }
+  if(idx < QUESTIONS.length - 1){
+    idx++;
+    renderQuestion();
+    selectOption(answers[idx], false);
+  }else{
+    finish();
+  }
+});
+
+shareBtn.addEventListener('click', doShare);
+retryBtn.addEventListener('click', resetAll);
+reviewBtn.addEventListener('click', reviewAnswers);
+homeBtn.addEventListener('click', goHome);
+
+// Keyboard shortcuts
+window.addEventListener('keydown', (e)=>{
+  if(!screens.quiz.classList.contains('active') && !screens.result.classList.contains('active')) return;
+  if(e.key >= '1' && e.key <= '5'){
+    const val = Number(e.key)-1; // 0..4
+    selectOption(val, true);
+  }
+  if(e.key === 'ArrowRight'){
+    nextBtn.click();
+  }
+  if(e.key === 'ArrowLeft'){
+    prevBtn.click();
+  }
+});
+
+// Render
+function renderQuestion(){
+  const total = QUESTIONS.length;
+  const q = QUESTIONS[idx];
+  qTitle.textContent = q.t;
+  qCount.textContent = `Question ${idx+1} of ${total}`;
+  const pct = Math.round(((idx) / total) * 100);
+  bar.style.width = `${pct}%`;
+  hint.textContent = `Think about your typical behavior.`;
+  prevBtn.disabled = idx===0;
+  nextBtn.textContent = idx === total -1 ? "See results 🏁" : "Next ➡️";
+}
+
+function renderScale(){
+  scaleEl.innerHTML = '';
+  SCALE.forEach((s, i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.setAttribute('type','button');
+    btn.style.borderColor = "rgba(255,255,255,0.14)";
+    btn.innerHTML = `<strong>${s.label}</strong><span>${s.short}</span>`;
+    btn.addEventListener('click', ()=>{
+      selectOption(i, true);
+      // Auto-advance after a tiny delay for flow
+      setTimeout(()=>{
+        if(idx < QUESTIONS.length - 1){
+          idx++;
+          renderQuestion();
+          selectOption(answers[idx], false);
+        }else{
+          finish();
+        }
+      }, 140);
+    });
+    // style accent ring
+    btn.addEventListener('mouseenter', ()=>{ btn.style.boxShadow = `0 8px 20px rgba(0,0,0,.25), inset 0 0 0 2px ${s.hue}`; });
+    btn.addEventListener('mouseleave', ()=>{ btn.style.boxShadow = 'none'; });
+    scaleEl.appendChild(btn);
+  });
+}
+
+function selectOption(val, updateState){
+  const children = [...scaleEl.children];
+  children.forEach((el, i)=>{
+    el.classList.toggle('selected', i===val);
+    el.style.outline = i===val ? `3px solid ${SCALE[i]?.hue}` : 'none';
+  });
+  if(val==null || val===undefined) return;
+  if(updateState) answers[idx] = val;
+  nextBtn.disabled = answers[idx]==null;
+}
+
+function finish(){
+  // Progress bar to 100%
+  bar.style.width = '100%';
+  // Compute scores
+  const perBird = { dove:0, owl:0, peacock:0, eagle:0 };
+  QUESTIONS.forEach((q, i)=>{
+    const val = answers[i] ?? 2; // neutral fallback (shouldn't happen)
+    perBird[q.b] += SCALE[val].val; // 0..4
+  });
+  // Normalize to 100% per bird (each has 5 items => max 20)
+  const maxPerBird = 5 * 4; // 20
+  const percents = Object.fromEntries(Object.entries(perBird).map(([k,v])=>[k, Math.round((v/maxPerBird)*100)]));
+
+  // Determine top
+  const topVal = Math.max(...Object.values(percents));
+  const topKeys = Object.keys(percents).filter(k => percents[k]===topVal);
+
+  swap('quiz','result');
+  renderResults(percents, topKeys);
+  confettiBurst();
+}
+
+function renderResults(percents, topKeys){
+  const title = topKeys.length===1
+    ? `You’re mostly ${BIRDS[topKeys[0]].emoji} ${BIRDS[topKeys[0]].label}!`
+    : `You’re a blend: ${topKeys.map(k => `${BIRDS[k].emoji} ${capitalize(BIRDS[k].label)}`).join(' + ')}`;
+
+  const lead = topKeys[0];
+  winnerEmoji.textContent = BIRDS[lead].emoji;
+  winnerTitle.textContent = "Your bird style";
+  winnerText.textContent = title;
+
+  // Bars
+  bars.innerHTML = '';
+  ['dove','owl','peacock','eagle'].forEach(key=>{
+    const b = BIRDS[key];
+    const wrap = document.createElement('div');
+    wrap.className = 'bar';
+    const label = document.createElement('div');
+    label.className = 'label';
+    label.innerHTML = `<span class="emoji">${b.emoji}</span> <span>${b.label}</span>`;
+    const track = document.createElement('div');
+    track.className = 'track';
+    const fill = document.createElement('div');
+    fill.className = 'fill';
+    fill.style.background = `linear-gradient(90deg, ${b.color}, rgba(255,255,255,0.15))`;
+    track.appendChild(fill);
+    const pct = document.createElement('div');
+    pct.className = 'pct';
+    pct.textContent = percents[key] + '%';
+    wrap.appendChild(label);
+    wrap.appendChild(track);
+    wrap.appendChild(pct);
+    bars.appendChild(wrap);
+    requestAnimationFrame(()=>{ fill.style.width = percents[key] + '%' });
+  });
+
+  // Details about top bird(s)
+  details.innerHTML = '';
+  topKeys.forEach(k=>{
+    const b = BIRDS[k];
+    const h = document.createElement('div');
+    h.className = 'chip';
+    h.innerHTML = `<span class="emoji">${b.emoji}</span><strong>${b.label}</strong> · ${b.desc}`;
+    details.appendChild(h);
+
+    const strengths = document.createElement('div');
+    strengths.className = 'chip';
+    strengths.innerHTML = `<span class="emoji">💪</span><strong>Strengths:</strong> ${b.strengths.join(' • ')}`;
+    details.appendChild(strengths);
+
+    const growth = document.createElement('div');
+    growth.className = 'chip';
+    growth.innerHTML = `<span class="emoji">🌱</span><strong>Growth tips:</strong> ${b.growth.join(' • ')}`;
+    details.appendChild(growth);
+  });
+
+  dropFeathers(14);
+}
+
+/* Utilities */
+function swap(from, to){
+  screens[from].classList.remove('active');
+  screens[to].classList.add('active');
+}
+
+function capitalize(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+
+function flashHint(msg){
+  hint.textContent = msg;
+  hint.style.color = '#fda4af';
+  setTimeout(()=>{ hint.style.color = getComputedStyle(document.documentElement).getPropertyValue('--muted'); }, 700);
+}
+
+/* Feather background */
+function dropFeathers(n=12){
+  const field = document.getElementById('featherField');
+  for(let i=0;i<n;i++){
+    const span = document.createElement('span');
+    span.className = 'feather';
+    span.textContent = '🪶';
+    const left = Math.random()*100;
+    const duration = 6 + Math.random()*8;
+    const delay = Math.random()*2;
+    const size = 16 + Math.random()*16;
+    span.style.left = `${left}vw`;
+    span.style.top = `-5vh`;
+    span.style.fontSize = `${size}px`;
+    span.style.animationDuration = `${duration}s`;
+    span.style.animationDelay = `${delay}s`;
+    field.appendChild(span);
+    setTimeout(()=>{ span.remove(); }, (duration+delay)*1000 + 100);
+  }
+}
+
+/* Confetti */
+const confettiCanvas = document.getElementById('confetti');
+const ctx = confettiCanvas.getContext('2d');
+function resizeCanvas(){
+  confettiCanvas.width = window.innerWidth * devicePixelRatio;
+  confettiCanvas.height = window.innerHeight * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function confettiBurst(){
+  const colors = [BIRDS.dove.color, BIRDS.owl.color, BIRDS.peacock.color, BIRDS.eagle.color, '#ffffff'];
+  const particles = [];
+  const COUNT = Math.min(220, Math.floor(window.innerWidth/4));
+  for(let i=0;i<COUNT;i++){
+    particles.push({
+      x: window.innerWidth/2, y: window.innerHeight*0.3,
+      r: 4+Math.random()*6,
+      angle: Math.random()*Math.PI*2,
+      vx: (Math.random()-0.5)*8,
+      vy: - (6 + Math.random()*6),
+      g: 0.18 + Math.random()*0.2,
+      rot: Math.random()*Math.PI,
+      vr: (Math.random()-0.5)*0.2,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      life: 0, maxLife: 70 + Math.random()*50
+    });
+  }
+  let frame = 0;
+  function tick(){
+    ctx.clearRect(0,0,window.innerWidth, window.innerHeight);
+    particles.forEach(p=>{
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.g;
+      p.rot += p.vr;
+      p.life++;
+      const alpha = Math.max(0, 1 - p.life/p.maxLife);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      // draw rectangle confetti
+      ctx.fillRect(-p.r, -p.r*0.6, p.r*2, p.r*1.2);
+      ctx.restore();
+    });
+    frame++;
+    if(frame < 220){
+      requestAnimationFrame(tick);
+    }else{
+      ctx.clearRect(0,0,window.innerWidth, window.innerHeight);
+    }
+  }
+  tick();
+}
+
+/* Share */
+async function doShare(){
+  const result = summarize();
+  const text = `${result.title}\n${result.lines.join('\n')}\nTry it: DOPE Bird Quiz 🕊️🦉🦚🦅`;
+  try{
+    if(navigator.share){
+      await navigator.share({ text, title: 'My DOPE Bird Style' });
+    }else{
+      await navigator.clipboard.writeText(text);
+      showToast('Copied results to clipboard!');
+    }
+  }catch(e){
+    await navigator.clipboard.writeText(text);
+    showToast('Copied results to clipboard!');
+  }
+}
+
+function summarize(){
+  // recompute in case user reviewed/changed (not implemented to change, but safe)
+  const perBird = { dove:0, owl:0, peacock:0, eagle:0 };
+  QUESTIONS.forEach((q, i)=>{
+    const val = answers[i] ?? 2;
+    perBird[q.b] += SCALE[val].val;
+  });
+  const maxPerBird = 20;
+  const percents = Object.fromEntries(Object.entries(perBird).map(([k,v])=>[k, Math.round((v/maxPerBird)*100)]));
+  const sorted = Object.entries(percents).sort((a,b)=>b[1]-a[1]);
+  const top = sorted[0][0];
+  const title = `I’m mostly ${BIRDS[top].emoji} ${BIRDS[top].label}!`;
+  const lines = sorted.map(([k,v])=>`${BIRDS[k].emoji} ${capitalize(BIRDS[k].label)}: ${v}%`);
+  return { title, lines };
+}
+
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(()=> toast.classList.remove('show'), 1800);
+}
+
+/* Review (simple) */
+function reviewAnswers(){
+  const legend = ['SD','D','N','A','SA'];
+  let text = 'Your answers:\n\n';
+  QUESTIONS.forEach((q,i)=>{
+    const a = answers[i];
+    text += `${i+1}. ${q.t}\n   → ${a==null?'—':legend[a]} (${a==null?'unanswered':SCALE[a].label})\n`;
+  });
+  showToast('Opening review…');
+  setTimeout(()=> alert(text), 60);
+}
+
+/* Reset quiz (stay on quiz screen) */
+function resetAll(){
+  for(let i=0;i<answers.length;i++) answers[i]=null;
+  idx = 0;
+  swap('result','quiz');
+  renderQuestion();
+  selectOption(null,false);
+}
+
+/* Go back to start screen */
+function goHome(){
+  // Reset core state
+  for(let i=0;i<answers.length;i++) answers[i]=null;
+  idx = 0;
+  bar.style.width = '0%';
+
+  // Clear result UI
+  bars.innerHTML = '';
+  details.innerHTML = '';
+  winnerEmoji.textContent = '🏆';
+  winnerTitle.textContent = 'Your bird style';
+  winnerText.textContent = 'Calculating your style...';
+
+  // Swap to start and focus the Start button
+  swap('result','start');
+  setTimeout(()=> startBtn.focus(), 50);
+}
+
+/* Initialize scale on load so keyboard works if user jumps in */
+renderScale();
+
+</script>
+</body>
+</html>
